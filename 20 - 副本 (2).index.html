@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>广告投放数据分析 (07.28-09.21)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        .chart-container {
+            position: relative;
+            height: 450px;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+        .module {
+            margin-bottom: 50px;
+            padding: 25px;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .module-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .module-title h2 {
+            margin: 0;
+        }
+        .module-desc {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .filter-item {
+            padding: 8px 15px;
+            background: #e8f4fc;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .filter-item:hover, .filter-item.active {
+            background: #3498db;
+            color: white;
+        }
+        .tab-container {
+            margin-top: 20px;
+        }
+        .tab {
+            display: none;
+        }
+        .tab.active {
+            display: block;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .summary-table th, .summary-table td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        .summary-table th {
+            background-color: #f2f2f2;
+            position: sticky;
+            top: 0;
+        }
+        .summary-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .summary-table tr:hover {
+            background-color: #f1f7fd;
+        }
+        .highlight {
+            background-color: #fff8e1;
+        }
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+        }
+        .stats-box {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            min-width: 150px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        .week-charts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .week-chart {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .week-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+            .week-charts {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>广告投放数据分析报表 (07.28-09.21)</h1>
+        
+        <!-- 统计概览 -->
+        <div class="stats-box">
+            <div class="stat-card">
+                <div class="stat-value">657,000元</div>
+                <div class="stat-label">总消耗</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">14.3%</div>
+                <div class="stat-label">平均首日ROI</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">32.1%</div>
+                <div class="stat-label">平均三日ROI</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">46.5%</div>
+                <div class="stat-label">平均七日ROI</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">78.9%</div>
+                <div class="stat-label">平均累计回本率</div>
+            </div>
+        </div>
+        
+        <!-- 模块一：每周消耗趋势 -->
+        <div class="module">
+            <div class="module-title">
+                <h2>模块一：每周消耗趋势分析</h2>
+            </div>
+            <p class="module-desc">展示各周广告投放总消耗的变化趋势，以及ROI指标的表现</p>
+            <div class="chart-container">
+                <canvas id="weeklyConsumptionChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- 模块二：每周高消耗素材分析 -->
+        <div class="module">
+            <div class="module-title">
+                <h2>模块二：每周高消耗素材分析 (消耗 ≥ 1,000)</h2>
+            </div>
+            <p class="module-desc">展示每周消耗达到1000元以上的素材及其消耗金额</p>
+            <div class="week-charts" id="weeklyCharts"></div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="chart-tooltip"></div>
+
+    <script>
+        // 数据处理
+        const weeklyData = [
+            { period: '07.28-08.03', consumption: 47311.66, firstDayROI: 0.0972, threeDayROI: 0.2968, sevenDayROI: 0.4271, totalROI: 1.1242 },
+            { period: '08.04-08.10', consumption: 151125.4, firstDayROI: 0.1631, threeDayROI: 0.4156, sevenDayROI: 0.537, totalROI: 0.8659 },
+            { period: '08.11-08.17', consumption: 134882.52, firstDayROI: 0.143, threeDayROI: 0.3484, sevenDayROI: 0.5248, totalROI: 1.5275 },
+            { period: '08.18-08.24', consumption: 58989.77, firstDayROI: 0.1044, threeDayROI: 0.1832, sevenDayROI: 0.2378, totalROI: 0.3084 },
+            { period: '08.25-08.31', consumption: 48547.56, firstDayROI: 0.123, threeDayROI: 0.1872, sevenDayROI: 0.3172, totalROI: 0.4912 },
+            { period: '09.01-09.07', consumption: 73765.31, firstDayROI: 0.163, threeDayROI: 0.3561, sevenDayROI: 0.6239, totalROI: 1.0723 },
+            { period: '09.08-09.14', consumption: 97739.67, firstDayROI: 0.1108, threeDayROI: 0.2459, sevenDayROI: 0.3275, totalROI: 0.5199 },
+            { period: '09.15-09.21', consumption: 22528.47, firstDayROI: 0.0921, threeDayROI: 0.1375, sevenDayROI: 0.1531, totalROI: 0.1531 }
+        ];
+
+        // 每周高消耗素材数据
+        const weeklyMaterialData = {
+            '07.28-08.03': {
+                totalCost: 47311.66,
+                materials: [
+                    { id: '29190-250725-YL-九图-角色背包展示-图9-C', cost: 9732.18 },
+                    { id: '28246-250716-YL-原创-你这瓜保熟吗-720X1280-水印-A加', cost: 7736.51 },
+                    { id: '28492-250717-YL-原创-钓鱼出传送地图(染黄）-720X1280-水印-A加', cost: 3864.82 },
+                    { id: '28991-250723-YL-九图-全新画风-图9-C', cost: 3392.60 },
+                    { id: '29655-250730-YL-九图-人物装备（Q版）-图9-C', cost: 2844.52 },
+                    { id: '29792-250801-YL-原创-女道士召唤白虎（地图二）-720×1280-水印-A加', cost: 2579.75 },
+                    { id: '27029-250703-YL-原创-战士彻地钉十重（地图2）-720X1280-水印-A-WWB', cost: 1895.27 },
+                    { id: '29191-250725-YL-九图-角色装备展示1(纯色)-图9-C', cost: 1854.89 },
+                    { id: '29789-250801-YL-原创-女道士召唤白虎-720×1280-水印-A加', cost: 1645.57 },
+                    { id: '29791-250801-YL-原创-女道士召唤白虎（加片头）-720×1280-水印-A加', cost: 1571.38 },
+                    { id: '28998-250723-YL-九图-人物面板展示4-图9-C', cost: 1505.22 }
+                ]
+            },
+            '08.04-08.10': {
+                totalCost: 151125.40,
+                materials: [
+                    { id: '29792-250801-YL-原创-女道士召唤白虎（地图二）-720×1280-水印-A加', cost: 34178.63 },
+                    { id: '29789-250801-YL-原创-女道士召唤白虎-720×1280-水印-A加', cost: 25853.44 },
+                    { id: '30180-250806-YL-迭代-女道士召唤（小）白虎-720×1280-水印-A加', cost: 14775.98 },
+                    { id: '30090-250805-YL-原创-男道士复古召唤白虎（滤镜）-720×1280-水印-A加', cost: 14156.42 },
+                    { id: '30091-250805-YL-原创-男道士复古召唤白虎（紫色地图）-720×1280-水印-A加', cost: 13858.44 },
+                    { id: '29190-250725-YL-九图-角色背包展示-图9-C', cost: 10710.65 },
+                    { id: '30088-250805-YL-原创-男道士复古召唤白虎-720×1280-水印-A加', cost: 10090.16 },
+                    { id: '30089-250805-YL-原创-男道士复古召唤白虎（染黄）-720×1280-水印-A加', cost: 4461.55 },
+                    { id: '29790-250801-YL-原创-女道士召唤白虎（染黄）-720×1280-水印-A加', cost: 3275.37 },
+                    { id: '29791-250801-YL-原创-女道士召唤白虎（加片头）-720×1280-水印-A加', cost: 2167.78 },
+                    { id: '28492-250717-YL-原创-钓鱼出传送地图(染黄）-720X1280-水印-A加', cost: 2069.75 },
+                    { id: '28246-250716-YL-原创-你这瓜保熟吗-720X1280-水印-A加', cost: 1839.30 },
+                    { id: '29287-250711-YL-原创-替我杀个人(地图4）-720X1280-水印-A加', cost: 1610.94 },
+                    { id: '30056-q版0729-11口播剧情（染黄）_720x1280', cost: 1543.54 },
+                    { id: '29655-250730-YL-九图-人物装备（Q版）-图9-C', cost: 1175.74 },
+                    { id: '30181-250806-YL-迭代-女道士召唤（大）白虎-720×1280-水印-A加', cost: 1115.45 }
+                ]
+            },
+            '08.11-08.17': {
+                totalCost: 134882.52,
+                materials: [
+                    { id: '30592-250808-YL-原创-女硬战这装备（拍屏）-720×1280-水印-C加', cost: 27207.19 },
+                    { id: '30591-250808-YL-原创-女硬战这装备-720×1280-水印-C加', cost: 27037.21 },
+                    { id: '29792-250801-YL-原创-女道士召唤白虎（地图二）-720×1280-水印-A加', cost: 18714.39 },
+                    { id: '30180-250806-YL-迭代-女道士召唤（小）白虎-720×1280-水印-A加', cost: 15852.95 },
+                    { id: '30690-250811-YL-迭代-女道士召唤骷髅-720×1280-水印-C', cost: 10690.26 },
+                    { id: '29789-250801-YL-原创-女道士召唤白虎-720×1280-水印-A加', cost: 8710.16 },
+                    { id: '28492-250717-YL-原创-钓鱼出传送地图(染黄）-720X1280-水印-A加', cost: 7513.45 },
+                    { id: '30595-250808-YL-原创-男道士复古召唤白虎（换尸王）（紫色地图）-720×1280-水印-A加', cost: 5211.07 },
+                    { id: '30091-250805-YL-原创-男道士复古召唤白虎（紫色地图）-720×1280-水印-A加', cost: 3411.48 },
+                    { id: '30784-250813-YL-迭代-称号升级附加麻痹和宝宝-1280×720-水印-A', cost: 2312.27 }
+                ]
+            }
+        };
+
+        // 工具函数：格式化数字
+        function formatNumber(num) {
+            if (num >= 10000) {
+                return (num / 10000).toFixed(1) + '万';
+            }
+            return num.toFixed(0);
+        }
+
+        // 初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            // 模块一：每周消耗趋势
+            const weeklyConsumptionCtx = document.getElementById('weeklyConsumptionChart').getContext('2d');
+            new Chart(weeklyConsumptionCtx, {
+                type: 'bar',
+                data: {
+                    labels: weeklyData.map(d => d.period),
+                    datasets: [{
+                        label: '返点后消耗',
+                        data: weeklyData.map(d => d.consumption),
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1,
+                        yAxisID: 'y'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '消耗金额 (元)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return formatNumber(value);
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '时间区间'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `消耗: ${context.raw.toFixed(0)}元`;
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '每周广告投放总消耗趋势'
+                        }
+                    }
+                }
+            });
+
+            // 模块二：每周高消耗素材分析
+            const weeklyChartsContainer = document.getElementById('weeklyCharts');
+            
+            // 提取周区间标签
+            const weeks = Object.keys(weeklyMaterialData);
+            
+            // 为每周创建素材消耗图表
+            weeks.forEach(week => {
+                const weekData = weeklyMaterialData[week];
+                const chartDiv = document.createElement('div');
+                chartDiv.className = 'week-chart';
+                
+                const title = document.createElement('div');
+                title.className = 'week-title';
+                title.textContent = `${week} (总消耗: ${formatNumber(weekData.totalCost)})`;
+                chartDiv.appendChild(title);
+                
+                const canvas = document.createElement('canvas');
+                canvas.id = `chart-${week}`;
+                chartDiv.appendChild(canvas);
+                
+                weeklyChartsContainer.appendChild(chartDiv);
+                
+                // 创建图表
+                const ctx = canvas.getContext('2d');
+                
+                // 缩短素材ID显示
+                const materialLabels = weekData.materials.map(m => {
+                    const parts = m.id.split('-');
+                    return parts.length > 2 ? `${parts[0]}-${parts[2]}` : m.id;
+                });
+                
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: materialLabels,
+                        datasets: [{
+                            label: '消耗金额(元)',
+                            data: weekData.materials.map(m => m.cost),
+                            backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `消耗: ${context.raw.toFixed(0)}元`;
+                                    }
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: '高消耗素材分析',
+                                font: {
+                                    size: 16
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: '消耗金额(元)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
